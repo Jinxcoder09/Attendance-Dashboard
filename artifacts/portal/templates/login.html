@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Attendly{% endblock %}
+{% block body %}
+<div class="auth-wrap">
+    <div class="auth-card">
+        <div class="brand">
+            <div class="logo">A</div>
+            <div style="text-align:center">
+                <h1 style="margin:0; font-size:18px">Attendly</h1>
+                <small style="color: var(--text-soft)">Smarter, fraud-free attendance</small>
+            </div>
+        </div>
+        <h2>Welcome back</h2>
+        <p class="sub">Sign in to mark or manage attendance</p>
+
+        {% if error %}<div class="err">{{ error }}</div>{% endif %}
+
+        <form method="post" autocomplete="off">
+            <div class="form-row">
+                <label for="username">Username</label>
+                <input class="input" type="text" id="username" name="username" required autofocus />
+            </div>
+            <div class="form-row">
+                <label for="password">Password</label>
+                <input class="input" type="password" id="password" name="password" required />
+            </div>
+            <button type="submit" class="btn" style="width:100%; justify-content:center">Sign in</button>
+        </form>
+
+        <div class="auth-hint">
+            <strong>Demo accounts</strong><br>
+            Teacher → <code>teacher1</code> / <code>teacher123</code><br>
+            Students → <code>student1…student5</code> / <code>student123</code>
+        </div>
+    </div>
+</div>
+{% endblock %}

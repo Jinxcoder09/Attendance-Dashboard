@@ -1,0 +1,89 @@
+{% extends "_layout.html" %}
+{% block title %}Live Session · {{ s.subject_name }}{% endblock %}
+{% block content %}
+<div class="topbar">
+    <div>
+        <h2>{{ s.subject_name }} · <span style="color: var(--text-soft); font-weight: 500">{{ s.code }}</span></h2>
+        <p>Started {{ s.started_at }} · expires {{ s.expires_at }}</p>
+    </div>
+    <a href="{{ url_for('teacher_dashboard') }}" class="btn ghost">← Back</a>
+</div>
+
+<div class="qr-stage">
+    <div class="card qr-card">
+        <h3 style="margin-top:0">Live attendance QR</h3>
+        <p class="muted">Display this on the projector. The QR refreshes every {{ s.rotation_seconds }}s — old codes won't work.</p>
+        <div class="qr-img-wrap"><img id="qrImg" src="{{ url_for('session_qr_image', session_id=s.id) }}" alt="QR" /></div>
+        <div class="timer-pill"><span class="dot"></span> Refreshing live · next in <span id="countdown">{{ s.rotation_seconds }}</span>s</div>
+        <div class="qr-meta">
+            <span>Window: {{ s.duration_minutes }} min</span>
+            <span>Geofence: {% if s.require_geo %}{{ s.radius_m }} m{% else %}off{% endif %}</span>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">
+            <h3>Marked present <span id="markCount" style="color: var(--text-soft); font-weight: 500">({{ marks|length }})</span></h3>
+            <span class="hint">Updates live</span>
+        </div>
+        <div class="live-marks" id="marksList">
+            {% if marks %}
+                {% for m in marks %}
+                    <div class="row">
+                        <div class="avatar" style="width:30px; height:30px; font-size:12px">{{ m.name[0] }}</div>
+                        <div class="who">
+                            <div>{{ m.name }}</div>
+                            <small>{{ m.roll_number }} · {{ m.marked_at }}</small>
+                        </div>
+                        <span class="badge ok">Present</span>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty">Waiting for students to scan…</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const sessionId = {{ s.id }};
+const rotation = {{ s.rotation_seconds }};
+let counter = rotation;
+const cd = document.getElementById('countdown');
+const qrImg = document.getElementById('qrImg');
+setInterval(() => {
+    counter -= 1;
+    if (counter <= 0) {
+        counter = rotation;
+        qrImg.src = "{{ url_for('session_qr_image', session_id=s.id) }}?_=" + Date.now();
+    }
+    cd.textContent = counter;
+}, 1000);
+
+async function refreshMarks() {
+    try {
+        const r = await fetch(`/api/session/${sessionId}/marks`);
+        if (!r.ok) return;
+        const data = await r.json();
+        document.getElementById('markCount').textContent = `(${data.marks.length})`;
+        const list = document.getElementById('marksList');
+        if (!data.marks.length) {
+            list.innerHTML = '<div class="empty">Waiting for students to scan…</div>';
+            return;
+        }
+        list.innerHTML = data.marks.map(m => `
+            <div class="row">
+                <div class="avatar" style="width:30px; height:30px; font-size:12px">${m.name[0]}</div>
+                <div class="who">
+                    <div>${m.name}</div>
+                    <small>${m.roll_number} · ${m.marked_at}${m.distance_m ? ' · ' + Math.round(m.distance_m) + 'm' : ''}</small>
+                </div>
+                <span class="badge ok">Present</span>
+            </div>`).join('');
+    } catch(e) {}
+}
+setInterval(refreshMarks, 4000);
+</script>
+{% endblock %}

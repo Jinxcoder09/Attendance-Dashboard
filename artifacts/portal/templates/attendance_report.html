@@ -1,0 +1,59 @@
+{% extends "_layout.html" %}
+{% block title %}Reports · Attendly{% endblock %}
+{% block content %}
+<div class="topbar">
+    <div>
+        <h2>Attendance reports</h2>
+        <p>Per-subject breakdown of every student's attendance.</p>
+    </div>
+    {% if subject_id %}
+        <a href="{{ url_for('export_excel', subject_id=subject_id) }}" class="btn">⬇ Export Excel</a>
+    {% endif %}
+</div>
+
+<div class="card">
+    <form method="get">
+        <div class="row-flex">
+            <div class="form-row" style="flex:1; margin:0">
+                <label>Choose subject</label>
+                <select name="subject_id" class="input" onchange="this.form.submit()">
+                    <option value="">— Select —</option>
+                    {% for sub in subjects %}
+                        <option value="{{ sub.id }}" {% if subject_id == sub.id %}selected{% endif %}>{{ sub.name }} · {{ sub.code }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+    </form>
+</div>
+
+{% if report %}
+<div class="card" style="margin-top:18px;">
+    <div class="card-title">
+        <h3>{{ subject.name }} · {{ subject.code }}</h3>
+        <span class="hint">{{ sessions_count }} sessions held · {{ report|length }} students</span>
+    </div>
+    <table>
+        <thead><tr><th>Roll</th><th>Name</th><th>Attended</th><th>Total</th><th>Percentage</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for r in report %}
+            <tr>
+                <td>{{ r.roll }}</td>
+                <td>{{ r.name }}</td>
+                <td>{{ r.attended }}</td>
+                <td>{{ r.total }}</td>
+                <td><strong>{{ r.pct }}%</strong></td>
+                <td>
+                    {% if r.pct >= 75 %}<span class="badge ok">Good</span>
+                    {% elif r.pct >= 60 %}<span class="badge warn">Low</span>
+                    {% else %}<span class="badge bad">Critical</span>{% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% elif subject_id %}
+    <div class="card" style="margin-top:18px;"><div class="empty">No data yet for this subject.</div></div>
+{% endif %}
+{% endblock %}

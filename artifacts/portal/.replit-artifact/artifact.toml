@@ -1,0 +1,26 @@
+kind = "web"
+previewPath = "/"
+title = "Attendance Portal"
+version = "1.0.0"
+id = "artifacts/portal"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25265
+
+[services.development]
+run = "python app.py"
+
+[services.production]
+run = "python app.py"
+
+[services.env]
+PORT = "25265"
+BASE_PATH = "/"
+PYTHONUNBUFFERED = "1"

@@ -1,0 +1,161 @@
+{% extends "_layout.html" %}
+{% block title %}Teacher Dashboard · Attendly{% endblock %}
+{% block content %}
+<div class="topbar">
+    <div>
+        <h2>Good to see you, {{ session.full_name }}</h2>
+        <p>Live attendance overview across your classes.</p>
+    </div>
+    <div class="row-flex">
+        <a href="{{ url_for('attendance_report') }}" class="btn ghost">View reports</a>
+        <a href="#start-session" class="btn">+ Start session</a>
+    </div>
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi">
+        <div class="label">Students</div>
+        <div class="value">{{ kpi.students }}</div>
+        <div class="delta">enrolled</div>
+        <div class="icon">🎓</div>
+    </div>
+    <div class="kpi alt">
+        <div class="label">Sessions</div>
+        <div class="value">{{ kpi.sessions }}</div>
+        <div class="delta">total held</div>
+        <div class="icon">📅</div>
+    </div>
+    <div class="kpi pink">
+        <div class="label">Marks recorded</div>
+        <div class="value">{{ kpi.marks }}</div>
+        <div class="delta">verified entries</div>
+        <div class="icon">✅</div>
+    </div>
+    <div class="kpi warn">
+        <div class="label">Avg per session</div>
+        <div class="value">{{ kpi.avg }}</div>
+        <div class="delta">students present</div>
+        <div class="icon">📈</div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-title">
+            <h3>Attendance · last 7 days</h3>
+            <span class="hint">Daily marks across all your subjects</span>
+        </div>
+        <canvas id="trendChart" style="width:100%; height:230px"></canvas>
+    </div>
+    <div class="card" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px">
+        <div class="ring" data-pct="{{ ((kpi.marks / (kpi.students * kpi.sessions) * 100) if (kpi.students and kpi.sessions) else 0) | round(1) }}" data-size="180" data-stroke="14" data-caption="overall present"></div>
+        <div style="text-align:center">
+            <div style="font-size:13px; color: var(--text-soft)">Across all classes</div>
+            <div style="font-weight:600; font-size:15px">Engagement score</div>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2" style="grid-template-columns: 1fr 1fr;">
+    <div class="card">
+        <div class="card-title">
+            <h3>By subject</h3>
+            <span class="hint">Total marks per subject</span>
+        </div>
+        <canvas id="subjectChart" style="width:100%; height:230px"></canvas>
+    </div>
+    <div class="card" id="start-session">
+        <div class="card-title">
+            <h3>Start a new session</h3>
+            <span class="hint">Generates a live, anti-fraud QR</span>
+        </div>
+        <form method="post" action="{{ url_for('start_session') }}">
+            <div class="form-row">
+                <label>Subject</label>
+                <select name="subject_id" class="input" required>
+                    {% for sub in subjects %}
+                        <option value="{{ sub.id }}">{{ sub.name }} · {{ sub.code }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="row-flex" style="gap:12px">
+                <div class="form-row" style="flex:1">
+                    <label>Window (mins)</label>
+                    <input class="input" type="number" name="duration" value="15" min="2" max="120" />
+                </div>
+                <div class="form-row" style="flex:1">
+                    <label>Geo radius (m)</label>
+                    <input class="input" type="number" name="radius_m" value="80" min="20" max="500" />
+                </div>
+            </div>
+            <label class="checkbox" style="margin-bottom:14px">
+                <input type="checkbox" name="require_geo" id="require_geo" checked /> Require students to be physically present (GPS)
+            </label>
+            <input type="hidden" name="teacher_lat" id="teacher_lat" />
+            <input type="hidden" name="teacher_lng" id="teacher_lng" />
+            <button type="submit" class="btn" id="startBtn" style="width:100%; justify-content:center">Generate live QR</button>
+            <p class="muted" id="geoStatus" style="margin-top:10px">We'll capture your location to bind the session to this room.</p>
+        </form>
+    </div>
+</div>
+
+<div class="card" style="margin-top: 22px;">
+    <div class="card-title">
+        <h3>Recent sessions</h3>
+        <span class="hint">Last 10 sessions</span>
+    </div>
+    {% if recent_sessions %}
+    <table>
+        <thead><tr><th>Subject</th><th>Started</th><th>Expires</th><th>Marks</th><th></th></tr></thead>
+        <tbody>
+        {% for s in recent_sessions %}
+            <tr>
+                <td><strong>{{ s.subject_name }}</strong> <small style="color: var(--text-soft)">· {{ s.code }}</small></td>
+                <td>{{ s.started_at }}</td>
+                <td>{{ s.expires_at }}</td>
+                <td><span class="badge ok">{{ s.count }}</span></td>
+                <td><a href="{{ url_for('session_qr', session_id=s.id) }}" class="btn ghost" style="padding:6px 12px; font-size:12px">Open</a></td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+        <div class="empty">No sessions yet. Start your first one!</div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const trend = {{ trend|tojson }};
+const subjectStats = {{ subject_stats|tojson }};
+AP.drawLine(document.getElementById('trendChart'),
+    trend.map(d => ({label: d.day.slice(5), v: d.count})));
+AP.drawBars(document.getElementById('subjectChart'),
+    subjectStats.map(s => ({label: s.code, value: s.marks})));
+
+// Capture teacher location once on page load (used when a session starts).
+const status = document.getElementById('geoStatus');
+if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(p => {
+        document.getElementById('teacher_lat').value = p.coords.latitude;
+        document.getElementById('teacher_lng').value = p.coords.longitude;
+        status.textContent = '✔ Location locked. Students must scan within the radius.';
+        status.style.color = '#79e8c1';
+    }, err => {
+        status.textContent = 'Location permission denied — geofence will be disabled for this session.';
+        document.getElementById('require_geo').checked = false;
+    }, {enableHighAccuracy: true, timeout: 8000});
+} else {
+    status.textContent = 'Browser does not support geolocation.';
+    document.getElementById('require_geo').checked = false;
+}
+
+window.addEventListener('resize', () => {
+    AP.drawLine(document.getElementById('trendChart'),
+        trend.map(d => ({label: d.day.slice(5), v: d.count})));
+    AP.drawBars(document.getElementById('subjectChart'),
+        subjectStats.map(s => ({label: s.code, value: s.marks})));
+});
+</script>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Mark Attendance · Attendly{% endblock %}
+{% block body %}
+<div class="auth-wrap">
+{% if success is none %}
+    <div class="scan-result">
+        <div class="icon-circle" style="background: rgba(124,92,255,0.18); color: #b9a6ff; border: 2px solid rgba(124,92,255,0.4)">📍</div>
+        <h2>Confirm attendance</h2>
+        <p>{{ subject.subject_name if subject and subject.subject_name is defined else 'Verifying session…' }}</p>
+        <p class="muted" id="status">Verifying your device & location…</p>
+        <form id="markForm" method="post" action="{{ url_for('scan', session_id=session_id, t=token) }}">
+            <input type="hidden" name="device_fp" id="device_fp" />
+            <input type="hidden" name="lat" id="lat" />
+            <input type="hidden" name="lng" id="lng" />
+            <button type="submit" class="btn" id="markBtn" disabled style="opacity:0.6">Mark me present</button>
+        </form>
+    </div>
+{% elif success %}
+    <div class="scan-result ok">
+        <div class="icon-circle">✓</div>
+        <h2>You're marked present</h2>
+        <p>{{ message }}</p>
+        <a href="{{ url_for('student_dashboard') }}" class="btn">Back to dashboard</a>
+    </div>
+{% else %}
+    <div class="scan-result bad">
+        <div class="icon-circle">✕</div>
+        <h2>Couldn't mark attendance</h2>
+        <p>{{ message }}</p>
+        <a href="{{ url_for('student_dashboard') }}" class="btn ghost">Back to dashboard</a>
+    </div>
+{% endif %}
+</div>
+
+{% if success is none %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script>
+(async function() {
+    const status = document.getElementById('status');
+    const btn = document.getElementById('markBtn');
+    const fp = await getDeviceFingerprint();
+    document.getElementById('device_fp').value = fp;
+
+    const requireGeo = {{ 'true' if require_geo else 'false' }};
+    if (requireGeo) {
+        if (!navigator.geolocation) {
+            status.textContent = '✕ This device does not support GPS.';
+            return;
+        }
+        navigator.geolocation.getCurrentPosition(p => {
+            document.getElementById('lat').value = p.coords.latitude;
+            document.getElementById('lng').value = p.coords.longitude;
+            status.textContent = '✔ Verified. You may mark attendance.';
+            status.style.color = '#79e8c1';
+            btn.disabled = false; btn.style.opacity = 1;
+        }, () => {
+            status.textContent = '✕ Location permission required to mark attendance.';
+            status.style.color = '#ff9aa7';
+        }, {enableHighAccuracy: true, timeout: 10000});
+    } else {
+        status.textContent = '✔ Verified. You may mark attendance.';
+        status.style.color = '#79e8c1';
+        btn.disabled = false; btn.style.opacity = 1;
+    }
+})();
+</script>
+{% endif %}
+{% endblock %}

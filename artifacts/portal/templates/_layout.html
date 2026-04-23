@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="shell">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="logo">A</div>
+            <div>
+                <h1>Attendly</h1>
+                <small>Attendance Portal</small>
+            </div>
+        </div>
+        <nav class="nav">
+            <span class="sep">Workspace</span>
+            {% if session.role == 'teacher' %}
+                <a href="{{ url_for('teacher_dashboard') }}" class="{% if request.endpoint == 'teacher_dashboard' %}active{% endif %}">📊 Dashboard</a>
+                <a href="{{ url_for('attendance_report') }}" class="{% if request.endpoint == 'attendance_report' %}active{% endif %}">📑 Reports</a>
+            {% else %}
+                <a href="{{ url_for('student_dashboard') }}" class="{% if request.endpoint == 'student_dashboard' %}active{% endif %}">📊 Dashboard</a>
+            {% endif %}
+            <span class="sep">Account</span>
+            <a href="{{ url_for('logout') }}">↩ Sign out</a>
+        </nav>
+        <div style="height:36px"></div>
+        <div class="user-card">
+            <div class="avatar">{{ (session.full_name or session.username)[0]|upper }}</div>
+            <div class="who">
+                <div>{{ session.full_name or session.username }}</div>
+                <small>{{ session.role|capitalize }}</small>
+            </div>
+        </div>
+    </aside>
+    <main class="main">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for cat, msg in messages %}
+                <div class="flash {{ cat }}">{{ msg }}</div>
+            {% endfor %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+</div>
+{% endblock %}

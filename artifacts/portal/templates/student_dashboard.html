@@ -1,0 +1,73 @@
+{% extends "_layout.html" %}
+{% block title %}My Attendance · Attendly{% endblock %}
+{% block content %}
+<div class="topbar">
+    <div>
+        <h2>Hi {{ student.name if student else session.full_name }}</h2>
+        <p>{% if student %}Roll {{ student.roll_number }} · {{ student.course }} · Sem {{ student.semester }}{% else %}Your attendance overview{% endif %}</p>
+    </div>
+    <span class="badge ok">Verified student</span>
+</div>
+
+<div class="grid-2">
+    <div class="card" style="display:flex; align-items:center; gap:24px; padding: 30px;">
+        <div class="ring" data-pct="{{ overall_pct }}" data-size="160" data-stroke="14" data-caption="present overall"></div>
+        <div>
+            <div style="color: var(--text-soft); font-size:12px; letter-spacing:1px; text-transform:uppercase">Overall attendance</div>
+            <div style="font-size: 36px; font-weight:700; letter-spacing:-1px;">{{ overall_pct }}%</div>
+            <div style="color: var(--text-soft); font-size:13px;">{{ overall_attended }} of {{ overall_total }} sessions</div>
+            <div style="margin-top:14px;">
+                {% if overall_pct >= 75 %}
+                    <span class="badge ok">On track</span>
+                {% elif overall_pct >= 60 %}
+                    <span class="badge warn">Catch up needed</span>
+                {% else %}
+                    <span class="badge bad">At risk</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">
+            <h3>Recent activity</h3>
+            <span class="hint">Last 8 marks</span>
+        </div>
+        {% if recent %}
+            <div class="live-marks">
+                {% for r in recent %}
+                    <div class="row">
+                        <div class="avatar" style="width:30px; height:30px; font-size:12px">✓</div>
+                        <div class="who">
+                            <div>{{ r.subject_name }} <small>· {{ r.code }}</small></div>
+                            <small>{{ r.marked_at }}</small>
+                        </div>
+                        <span class="badge ok">Present</span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty">No attendance marked yet. Scan the teacher's QR to begin.</div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card" style="margin-top: 22px;">
+    <div class="card-title">
+        <h3>Per-subject breakdown</h3>
+        <span class="hint">Click a card to see your subject status</span>
+    </div>
+    <div class="subjects-grid">
+        {% for r in records %}
+            <div class="subject">
+                <div class="ring" data-pct="{{ r.pct }}" data-size="80" data-stroke="8"></div>
+                <div class="meta">
+                    <h4>{{ r.name }}</h4>
+                    <small>{{ r.code }}</small>
+                    <div class="count">{{ r.attended }} / {{ r.total_sessions }} sessions</div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
